@@ -20,6 +20,25 @@ It gives the setup script a friendly UI with:
 Everything is local: the companion only talks to the same GitHub releases as the
 main script, and the main script only uses local Ollama models.
 
+## Download
+
+Every push to `main` publishes a release with standalone executables:
+
+| Platform | Architecture | File |
+| --- | --- | --- |
+| Windows | x86_64 | `opencode-local-setup-companion-windows-x86_64.exe` |
+| Linux | x86_64 | `opencode-local-setup-companion-linux-x86_64` |
+| Linux | arm64 | `opencode-local-setup-companion-linux-arm64` |
+| macOS 15/26 | Intel | `opencode-local-setup-companion-macos-15-intel` / `-macos-26-intel` |
+| macOS 15/26 | Apple Silicon | `opencode-local-setup-companion-macos-15-arm64` / `-macos-26-arm64` |
+| Any | any | `companion.py` + `companion_core.py` (run with Python) |
+
+Latest release: **https://github.com/UsualGothubGeek92735/opencode-local-setup-companion/releases/latest**
+
+Each executable has a matching `.sha256` file. macOS builds are unsigned; if
+Gatekeeper blocks one, run `xattr -d com.apple.quarantine FILE` or right-click
+the file and choose **Open**.
+
 ## Run it
 
 ```bash
