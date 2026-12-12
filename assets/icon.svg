@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="opencode-local-setup companion icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#22123e"/>
+      <stop offset="1" stop-color="#9634c8"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bg)"/>
+  <g stroke="#f0a0ff" fill="none">
+    <circle cx="128" cy="128" r="38" stroke-width="7"/>
+    <g fill="#f0a0ff" stroke="none">
+      <circle cx="128" cy="84" r="8"/>
+      <circle cx="172" cy="128" r="8"/>
+      <circle cx="128" cy="172" r="8"/>
+      <circle cx="84" cy="128" r="8"/>
+      <circle cx="159" cy="97" r="8"/>
+      <circle cx="159" cy="159" r="8"/>
+      <circle cx="97" cy="159" r="8"/>
+      <circle cx="97" cy="97" r="8"/>
+    </g>
+  </g>
+  <g stroke="#f0a0ff" stroke-width="6" stroke-linecap="round" opacity=".8">
+    <path d="M128 128 L128 72 M128 128 L184 128 M128 128 L128 184 M128 128 L72 128"/>
+  </g>
+  <g fill="#f0a0ff">
+    <circle cx="128" cy="72" r="12"/>
+    <circle cx="184" cy="128" r="12"/>
+    <circle cx="128" cy="184" r="12"/>
+    <circle cx="72" cy="128" r="12"/>
+  </g>
+  <circle cx="128" cy="128" r="26" fill="#fff"/>
+</svg>

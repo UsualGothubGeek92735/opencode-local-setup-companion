@@ -1,0 +1,78 @@
+# opencode-local-setup companion
+
+A small desktop control panel for
+[opencode-local-setup](https://github.com/UsualGothubGeek92735/opencode-local-setup).
+
+![icon](assets/icon.png)
+
+It gives the setup script a friendly UI with:
+
+- **Slow mode** - lets the biggest, smartest model that fits in RAM be used,
+  even if replies take a long time.
+- **Tiny mode** - restricts everything to tiny models and a small context, for
+  weak PCs. **Off by default**; slow mode and tiny mode are mutually exclusive.
+- **Auto-repair** - if the setup script is broken (syntax error, truncated
+  download, ...), the companion reinstalls the latest GitHub release
+  automatically, keeping the broken copy as a backup.
+- **Target picker** - configure OpenCode, Cursor, or both.
+- **Runner** - starts the setup with your chosen modes and streams its output.
+
+Everything is local: the companion only talks to the same GitHub releases as the
+main script, and the main script only uses local Ollama models.
+
+## Run it
+
+```bash
+git clone https://github.com/UsualGothubGeek92735/opencode-local-setup-companion
+cd opencode-local-setup-companion
+python3 companion.py
+```
+
+Requirements: Python 3.8+ with Tkinter (included in the standard Windows and
+macOS installers, and in `python3-tk` on Debian/Ubuntu). No third-party packages
+are needed to run the app; Pillow is only used to regenerate the icons.
+
+On Debian/Ubuntu, if Tkinter is missing:
+
+```bash
+sudo apt install python3-tk
+```
+
+## Settings
+
+Settings live in `settings.json`:
+
+| Platform | Location |
+| --- | --- |
+| Linux | `~/.config/opencode-local-setup-companion/settings.json` |
+| macOS | `~/Library/Application Support/opencode-local-setup-companion/settings.json` |
+| Windows | `%APPDATA%\opencode-local-setup-companion\settings.json` |
+
+## How auto-repair works
+
+1. On startup the companion checks the selected script: file exists, is
+   readable, and compiles as valid Python.
+2. If it is broken and auto-repair is on, the latest `opencode-local-setup.py`
+   from GitHub Releases replaces it (the broken file is kept as
+   `opencode-local-setup.py.broken.<timestamp>`).
+3. Compiled/binary installs are never overwritten with source - the companion
+   tells you to reinstall or run `opencode-local-setup --update` instead.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+The tests cover settings, health checks, argument building and repair with a
+fake downloader, so they run headless.
+
+## Icons
+
+The icons are original artwork drawn by `assets/make_icon.py` (Pillow) and
+`assets/icon.svg`. They are released under **CC0-1.0** (public domain dedication),
+so they can be used freely without attribution.
+
+## Contributors
+
+See [CONTRIBUTORS.md](CONTRIBUTORS.md).

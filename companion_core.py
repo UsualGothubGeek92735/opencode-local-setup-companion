@@ -1,0 +1,254 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Core logic for the opencode-local-setup companion (no GUI imports).
+
+Kept separate from the Tkinter app so it can be tested headlessly.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+
+APP_NAME = "opencode-local-setup-companion"
+VERSION = "1.0.0"
+MAIN_REPO = "UsualGothubGeek92735/opencode-local-setup"
+RELEASES_API = "https://api.github.com/repos/%s/releases/latest" % MAIN_REPO
+SOURCE_ASSET = "opencode-local-setup.py"
+
+DEFAULT_SETTINGS = {
+    "script_path": "",
+    "slow_mode": False,
+    "tiny_mode": False,
+    "auto_repair": True,
+    "target": "auto",
+}
+
+
+def config_dir():
+    home = os.path.expanduser("~")
+    if sys.platform == "win32":
+        base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
+    elif sys.platform == "darwin":
+        base = os.path.join(home, "Library", "Application Support")
+    else:
+        base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    return os.path.join(base, APP_NAME)
+
+
+def settings_path():
+    return os.path.join(config_dir(), "settings.json")
+
+
+def load_settings(path=None):
+    data = dict(DEFAULT_SETTINGS)
+    target = path or settings_path()
+    try:
+        with open(target, encoding="utf-8") as fh:
+            loaded = json.load(fh)
+        if isinstance(loaded, dict):
+            for key in DEFAULT_SETTINGS:
+                if key in loaded:
+                    data[key] = loaded[key]
+    except (OSError, ValueError):
+        pass
+    data["slow_mode"] = bool(data.get("slow_mode", False))
+    # Tiny mode is never enabled by default.
+    data["tiny_mode"] = bool(data.get("tiny_mode", False))
+    data["auto_repair"] = bool(data.get("auto_repair", True))
+    if data["slow_mode"] and data["tiny_mode"]:
+        data["tiny_mode"] = False
+    return data
+
+
+def save_settings(settings, path=None):
+    target = path or settings_path()
+    os.makedirs(os.path.dirname(target) or ".", exist_ok=True)
+    data = dict(DEFAULT_SETTINGS)
+    for key in DEFAULT_SETTINGS:
+        if key in settings:
+            data[key] = settings[key]
+    data["slow_mode"] = bool(data["slow_mode"])
+    data["tiny_mode"] = bool(data["tiny_mode"])
+    data["auto_repair"] = bool(data["auto_repair"])
+    if data["slow_mode"] and data["tiny_mode"]:
+        data["tiny_mode"] = False
+    tmp = target + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(data, fh, indent=2)
+        fh.write("\n")
+    os.replace(tmp, target)
+    return target
+
+
+def candidate_script_paths():
+    home = os.path.expanduser("~")
+    paths = []
+    which = shutil.which("opencode-local-setup")
+    if which:
+        paths.append(which)
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or os.path.join(home, "AppData", "Local")
+        paths.append(os.path.join(base, "Programs", "opencode-local-setup",
+                                  "opencode-local-setup.exe"))
+    elif sys.platform == "darwin":
+        paths.append("/usr/local/bin/opencode-local-setup")
+    else:
+        paths.append("/usr/bin/opencode-local-setup")
+    paths += [
+        os.path.join(home, ".local", "bin", "opencode-local-setup"),
+        os.path.join(home, "projects", "opencode-local-setup", "opencode-local-setup.py"),
+    ]
+    return paths
+
+
+def find_script(settings=None):
+    settings = settings or {}
+    configured = (settings.get("script_path") or "").strip()
+    if configured and os.path.exists(configured):
+        return configured
+    for path in candidate_script_paths():
+        if os.path.exists(path):
+            return path
+    return configured
+
+
+def is_python_source(path):
+    if path.endswith(".py"):
+        return True
+    try:
+        with open(path, "rb") as fh:
+            first = fh.readline(200)
+        return first.startswith(b"#!") and b"python" in first
+    except OSError:
+        return False
+
+
+def health_check(path):
+    """Return (ok, reason) for a setup script."""
+    if not path:
+        return False, "no script selected"
+    if not os.path.exists(path):
+        return False, "script not found: %s" % path
+    if not os.access(path, os.R_OK):
+        return False, "script is not readable"
+    if is_python_source(path):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                source = fh.read()
+        except OSError as exc:
+            return False, "cannot read script: %s" % exc
+        try:
+            compile(source, path, "exec")
+        except SyntaxError as exc:
+            return False, "syntax error: %s (line %s)" % (exc.msg, exc.lineno)
+        if "opencode-local-setup" not in source and "opencode" not in source:
+            return False, "file does not look like opencode-local-setup"
+    return True, "ok"
+
+
+def script_help(path):
+    try:
+        res = subprocess.run([sys.executable, path, "--help"],
+                             capture_output=True, text=True, timeout=30)
+        return (res.stdout or "") + (res.stderr or "")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def build_args(settings, help_text=None):
+    args = []
+    if settings.get("slow_mode"):
+        args.append("--slow-mode")
+    if settings.get("tiny_mode"):
+        args.append("--tiny-mode")
+    target = settings.get("target") or "auto"
+    if target != "auto":
+        args += ["--target", target]
+    if help_text is not None:
+        args = filter_supported(args, help_text)
+    return args
+
+
+def filter_supported(args, help_text):
+    out = []
+    i = 0
+    while i < len(args):
+        arg = args[i]
+        if arg == "--target" and i + 1 < len(args):
+            if "--target" in help_text:
+                out += [arg, args[i + 1]]
+            i += 2
+            continue
+        if arg in help_text:
+            out.append(arg)
+        i += 1
+    return out
+
+
+def latest_release(timeout=15):
+    req = urllib.request.Request(RELEASES_API, headers={
+        "User-Agent": "%s/%s" % (APP_NAME, VERSION),
+        "Accept": "application/vnd.github+json",
+    })
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.load(resp)
+
+
+def source_asset_url(release):
+    for asset in release.get("assets", []):
+        if asset.get("name") == SOURCE_ASSET:
+            return asset.get("browser_download_url")
+    return None
+
+
+def download_script(dest, release=None, opener=urllib.request.urlopen, timeout=60):
+    rel = release or latest_release(timeout=timeout)
+    url = source_asset_url(rel)
+    if not url:
+        raise RuntimeError("the latest release has no %s asset" % SOURCE_ASSET)
+    req = urllib.request.Request(url, headers={
+        "User-Agent": "%s/%s" % (APP_NAME, VERSION)})
+    with opener(req, timeout=timeout) as resp:
+        data = resp.read()
+    os.makedirs(os.path.dirname(os.path.abspath(dest)) or ".", exist_ok=True)
+    tmp = dest + ".tmp"
+    with open(tmp, "wb") as fh:
+        fh.write(data)
+    os.chmod(tmp, 0o755)
+    os.replace(tmp, dest)
+    return dest
+
+
+def repair_script(path, downloader=None, release=None):
+    """Reinstall the latest release when the script is broken.
+
+    Returns (repaired, message). Binaries are not overwritten with source.
+    """
+    ok, reason = health_check(path)
+    if ok:
+        return True, "script is healthy"
+    if not path or not os.path.exists(path):
+        return False, "nothing to repair (%s)" % reason
+    if not is_python_source(path):
+        return False, ("this is a compiled install; run 'opencode-local-setup --update' "
+                       "or reinstall it")
+    backup = path + ".broken." + time.strftime("%Y%m%d-%H%M%S")
+    try:
+        shutil.copy2(path, backup)
+    except OSError:
+        backup = None
+    try:
+        (downloader or download_script)(path, release=release)
+    except Exception as exc:  # noqa: BLE001
+        return False, "repair failed: %s" % exc
+    ok, reason = health_check(path)
+    if not ok:
+        return False, "repair did not fix it: %s" % reason
+    msg = "repaired from the latest GitHub release"
+    if backup:
+        msg += " (old copy saved as %s)" % os.path.basename(backup)
+    return True, msg
