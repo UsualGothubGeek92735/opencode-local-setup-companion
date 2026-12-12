@@ -16,9 +16,22 @@ It gives the setup script a friendly UI with:
   automatically, keeping the broken copy as a backup.
 - **Target picker** - configure OpenCode, Cursor, or both.
 - **Runner** - starts the setup with your chosen modes and streams its output.
+- **Update / Repair / Delete** - update from GitHub, fix a broken script, or
+  remove the setup and restore the previous AI configuration.
 
 Everything is local: the companion only talks to the same GitHub releases as the
 main script, and the main script only uses local Ollama models.
+
+## Compatibility with AI app updates
+
+The companion does not hardcode model names or app versions:
+
+- it asks the setup script's `--help` before passing a flag, and falls back to
+  `--context` / `--output` on script versions without the mode flags;
+- Cursor MCP config is merged into the existing file, understanding both the
+  `mcpServers` and newer `servers` keys, so Cursor updates (including newer
+  agents/models such as Grok Build) keep working;
+- unknown keys in existing config files are preserved.
 
 ## Download
 

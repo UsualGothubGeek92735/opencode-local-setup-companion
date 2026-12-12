@@ -66,6 +66,42 @@ class ScriptTests(unittest.TestCase):
                          ["--slow-mode", "--target", "cursor"])
         self.assertEqual(core.build_args(settings, help_text=""), [])
 
+    def test_build_args_falls_back_for_old_script(self):
+        settings = {"slow_mode": False, "tiny_mode": True, "target": "auto"}
+        self.assertEqual(
+            core.build_args(settings, help_text="--model --context --output"),
+            ["--context", "4096", "--output", "1024"])
+
+    def test_delete_broken_script(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "opencode-local-setup.py")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("def broken(:\n")
+            ok, output = core.delete_setup(path)
+            self.assertTrue(ok, output)
+            self.assertFalse(os.path.exists(path))
+
+    def test_delete_healthy_script_uses_uninstall(self):
+        seen = {}
+
+        class Result:
+            returncode = 0
+            stdout = "uninstalled"
+            stderr = ""
+
+        def runner(argv, **kwargs):
+            seen["argv"] = argv
+            return Result()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "opencode-local-setup.py")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(VALID)
+            ok, output = core.delete_setup(path, runner=runner)
+        self.assertTrue(ok)
+        self.assertIn("--uninstall", seen["argv"])
+        self.assertIn("--yes", seen["argv"])
+
     def test_repair_replaces_broken_script(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "opencode-local-setup.py")

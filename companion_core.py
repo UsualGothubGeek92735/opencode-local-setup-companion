@@ -161,10 +161,21 @@ def script_help(path):
 
 def build_args(settings, help_text=None):
     args = []
-    if settings.get("slow_mode"):
-        args.append("--slow-mode")
-    if settings.get("tiny_mode"):
-        args.append("--tiny-mode")
+    slow = bool(settings.get("slow_mode"))
+    tiny = bool(settings.get("tiny_mode"))
+    if help_text is None:
+        if slow:
+            args.append("--slow-mode")
+        if tiny:
+            args.append("--tiny-mode")
+    else:
+        if slow and "--slow-mode" in help_text:
+            args.append("--slow-mode")
+        elif tiny and "--tiny-mode" in help_text:
+            args.append("--tiny-mode")
+        elif tiny:
+            # Script version without the mode flags: emulate tiny mode.
+            args += ["--context", "4096", "--output", "1024"]
     target = settings.get("target") or "auto"
     if target != "auto":
         args += ["--target", target]
@@ -178,13 +189,11 @@ def filter_supported(args, help_text):
     i = 0
     while i < len(args):
         arg = args[i]
-        if arg == "--target" and i + 1 < len(args):
-            if "--target" in help_text:
-                out += [arg, args[i + 1]]
-            i += 2
-            continue
-        if arg in help_text:
+        if arg.startswith("--") and arg in help_text:
             out.append(arg)
+            if i + 1 < len(args) and not args[i + 1].startswith("-"):
+                out.append(args[i + 1])
+                i += 1
         i += 1
     return out
 
@@ -252,3 +261,37 @@ def repair_script(path, downloader=None, release=None):
     if backup:
         msg += " (old copy saved as %s)" % os.path.basename(backup)
     return True, msg
+
+
+def delete_setup(path, runner=None):
+    """Uninstall the generated setup.
+
+    A healthy script is asked to undo itself (--uninstall). A broken one is
+    removed directly together with its update helper. Returns (ok, output).
+    """
+    if not path:
+        return False, "no script selected"
+    ok, reason = health_check(path)
+    if ok:
+        argv = ([sys.executable, path] if is_python_source(path) else [path])
+        argv += ["--uninstall", "--yes"]
+        try:
+            res = (runner or subprocess.run)(
+                argv, capture_output=True, text=True, timeout=180)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            return False, "could not run uninstall: %s" % exc
+        output = ((res.stdout or "") + (res.stderr or "")).strip()
+        return res.returncode == 0, output or "uninstall finished"
+    removed = []
+    helper_dir = os.path.dirname(os.path.abspath(path))
+    for candidate in (path,
+                      os.path.join(helper_dir, "script.update"),
+                      os.path.join(helper_dir, "script.update.cmd")):
+        try:
+            if os.path.exists(candidate):
+                os.remove(candidate)
+                removed.append(candidate)
+        except OSError as exc:
+            return False, "could not remove %s: %s" % (candidate, exc)
+    return True, ("script was broken (%s); removed %s"
+                  % (reason, ", ".join(removed) or "nothing"))

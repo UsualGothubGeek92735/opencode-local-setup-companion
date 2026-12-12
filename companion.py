@@ -99,6 +99,7 @@ class CompanionApp:
         ttk.Button(row, text="Run setup", command=self.run_setup).pack(side="right", padx=6)
         ttk.Button(row, text="Update script", command=self.update_script).pack(side="right")
         ttk.Button(row, text="Repair now", command=self.repair_now).pack(side="right", padx=6)
+        ttk.Button(row, text="Delete setup", command=self.delete_setup).pack(side="right")
 
         log_frame = ttk.LabelFrame(self.root, text="Output")
         log_frame.pack(fill="both", expand=True, **pad)
@@ -252,6 +253,26 @@ class CompanionApp:
         argv = ([sys.executable, path] if core.is_python_source(path) else [path]) + ["--update"]
         self.status_var.set("Updating ...")
         self._run_command(argv)
+
+    def delete_setup(self):
+        path = self.script_path()
+        if not path:
+            messagebox.showinfo("Delete", "Select the setup script first.")
+            return
+        if not messagebox.askyesno(
+                "Delete setup",
+                "Remove the setup and restore the previous AI configuration?"):
+            return
+
+        def work():
+            ok, output = core.delete_setup(path)
+            for line in output.splitlines():
+                self.log(line)
+            self.log("Delete: %s" % ("done" if ok else "failed"))
+            self.root.after(0, self.refresh_health)
+            self.root.after(0, lambda: self.status_var.set(
+                "Setup deleted." if ok else "Delete failed."))
+        threading.Thread(target=work, daemon=True).start()
 
 
 def main():
