@@ -43,6 +43,7 @@ class CompanionApp:
         self.icon = None
 
         root.title("opencode-local-setup companion")
+        self._apply_theme()
         root.geometry("820x620")
         root.minsize(700, 520)
         if os.path.exists(ICON):
@@ -69,6 +70,32 @@ class CompanionApp:
             self.root.after(250, self.auto_repair)
 
     # -- UI ---------------------------------------------------------------
+    def _apply_theme(self):
+        bg, panel, fg, dim, accent = "#0b0f14", "#131a24", "#dbe7f3", "#7d8ea3", "#4fd1e8"
+        style = ttk.Style(self.root)
+        try:
+            style.theme_use("clam")
+        except tk.TclError:
+            pass
+        self.root.configure(bg=bg)
+        style.configure(".", background=bg, foreground=fg, fieldbackground=panel)
+        style.configure("TFrame", background=bg)
+        style.configure("TLabel", background=bg, foreground=fg)
+        style.configure("TLabelframe", background=bg, bordercolor="#243244")
+        style.configure("TLabelframe.Label", background=bg, foreground=accent,
+                        font=("TkDefaultFont", 10, "bold"))
+        style.configure("TButton", background=panel, foreground=fg,
+                        bordercolor="#243244", focuscolor=bg)
+        style.map("TButton", background=[("active", "#1d2a3d")])
+        style.configure("TCheckbutton", background=bg, foreground=fg)
+        style.map("TCheckbutton", background=[("active", bg)])
+        style.configure("TCombobox", fieldbackground=panel, foreground=fg,
+                        background=panel, arrowcolor=accent)
+        style.configure("TEntry", fieldbackground=panel, foreground=fg,
+                        insertcolor=fg)
+        style.configure("Horizontal.TScrollbar", background=panel)
+        style.configure("Vertical.TScrollbar", background=panel)
+
     def _build_ui(self):
         pad = {"padx": 10, "pady": 5}
         top = ttk.Frame(self.root)

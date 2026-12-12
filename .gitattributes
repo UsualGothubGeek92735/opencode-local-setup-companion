@@ -1,0 +1,2 @@
+*.sh linguist-language=Shell
+*.desktop linguist-language=Desktop
