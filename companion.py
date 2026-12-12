@@ -101,7 +101,8 @@ class CompanionApp:
         ttk.Combobox(row, textvariable=self.target_var, state="normal",
                      values=["auto", "all", "opencode", "cursor", "windsurf",
                              "zed", "continue", "aider", "vscode", "gemini",
-                             "claude", "openclaw", "antigravity", "deepseek", "both"],
+                             "claude", "openclaw", "antigravity", "deepseek",
+                             "base44", "web", "both"],
                      width=18).pack(side="left", padx=6)
         ttk.Button(row, text="Save settings", command=self.save).pack(side="right")
         ttk.Button(row, text="Run setup", command=self.run_setup).pack(side="right", padx=6)
@@ -110,6 +111,17 @@ class CompanionApp:
         ttk.Button(row, text="Fix everything", command=self.fix_everything).pack(side="right")
         ttk.Button(row, text="Stop", command=self.stop_process).pack(side="right", padx=6)
         ttk.Button(row, text="Delete setup", command=self.delete_setup).pack(side="right")
+
+        cmd_row = ttk.Frame(self.root)
+        cmd_row.pack(fill="x", **pad)
+        ttk.Label(cmd_row, text="Shell command:").pack(side="left")
+        self.cmd_var = tk.StringVar()
+        self.cmd_combo = ttk.Combobox(cmd_row, textvariable=self.cmd_var, state="normal")
+        self.cmd_combo.pack(side="left", fill="x", expand=True, padx=6)
+        ttk.Button(cmd_row, text="Run command",
+                   command=self.run_shell_command).pack(side="left")
+        ttk.Button(cmd_row, text="Fill from setup",
+                   command=self.fill_command).pack(side="left", padx=6)
 
         log_frame = ttk.LabelFrame(self.root, text="Output")
         log_frame.pack(fill="both", expand=True, **pad)
@@ -187,6 +199,7 @@ class CompanionApp:
             self.health_label.configure(text="Script: OK - %s" % path, foreground="#1a7f37")
         else:
             self.health_label.configure(text="Script: %s" % reason, foreground="#b42318")
+        self.cmd_combo["values"] = self.command_presets()
         return ok
 
     # -- actions ----------------------------------------------------------
@@ -213,9 +226,27 @@ class CompanionApp:
                 self.root.after(0, lambda: messagebox.showwarning("Repair", message))
         threading.Thread(target=work, daemon=True).start()
 
-    def _run_command(self, argv):
+    def _busy(self):
         if self.proc is not None and self.proc.poll() is None:
             messagebox.showinfo("Busy", "A command is already running.")
+            return True
+        return False
+
+    def _start_reader(self):
+        proc = self.proc
+
+        def reader():
+            for line in proc.stdout:
+                self.log(line.rstrip())
+            code = proc.wait()
+            self.log("Exit code: %d" % code)
+            self.root.after(0, self.refresh_health)
+            self.root.after(0, lambda: self.status_var.set("Done (exit %d)." % code))
+        self.reader = threading.Thread(target=reader, daemon=True)
+        self.reader.start()
+
+    def _run_command(self, argv):
+        if self._busy():
             return
         self.log("$ " + " ".join(argv))
         try:
@@ -225,16 +256,57 @@ class CompanionApp:
         except OSError as exc:
             self.log("Could not start: %s" % exc)
             return
+        self._start_reader()
 
-        def reader():
-            for line in self.proc.stdout:
-                self.log(line.rstrip())
-            code = self.proc.wait()
-            self.log("Exit code: %d" % code)
-            self.root.after(0, self.refresh_health)
-            self.root.after(0, lambda: self.status_var.set("Done (exit %d)." % code))
-        self.reader = threading.Thread(target=reader, daemon=True)
-        self.reader.start()
+    def _run_shell(self, command):
+        if self._busy():
+            return
+        self.log("$ " + command)
+        try:
+            self.proc = subprocess.Popen(
+                command, shell=True, stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT, text=True, bufsize=1)
+        except OSError as exc:
+            self.log("Could not start: %s" % exc)
+            return
+        self._start_reader()
+
+    def _script_prefix(self):
+        path = self.script_path()
+        if not path:
+            return ""
+        quoted = '"%s"' % path if " " in path else path
+        if core.is_python_source(path):
+            py = '"%s"' % sys.executable if " " in sys.executable else sys.executable
+            return "%s %s" % (py, quoted)
+        return quoted
+
+    def command_presets(self):
+        prefix = self._script_prefix()
+        if not prefix:
+            return []
+        return [
+            prefix + " --list-backends",
+            prefix + " --doctor --yes",
+            prefix + " --check-update",
+            prefix + " --update",
+            prefix + " script.update",
+            prefix + " --uninstall --yes",
+        ]
+
+    def fill_command(self):
+        presets = self.command_presets()
+        self.cmd_combo["values"] = presets
+        if presets:
+            self.cmd_var.set(presets[0])
+
+    def run_shell_command(self):
+        command = self.cmd_var.get().strip()
+        if not command:
+            messagebox.showinfo("Shell", "Type a command first (or use Fill from setup).")
+            return
+        self.status_var.set("Running shell command ...")
+        self._run_shell(command)
 
     def run_setup(self):
         path = self.script_path()
