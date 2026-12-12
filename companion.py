@@ -92,9 +92,10 @@ class CompanionApp:
         row = ttk.Frame(self.root)
         row.pack(fill="x", **pad)
         ttk.Label(row, text="Target:").pack(side="left")
-        ttk.Combobox(row, textvariable=self.target_var, state="readonly",
-                     values=["auto", "opencode", "cursor", "both"],
-                     width=12).pack(side="left", padx=6)
+        ttk.Combobox(row, textvariable=self.target_var, state="normal",
+                     values=["auto", "all", "opencode", "cursor", "windsurf",
+                             "zed", "continue", "aider", "vscode", "both"],
+                     width=18).pack(side="left", padx=6)
         ttk.Button(row, text="Save settings", command=self.save).pack(side="right")
         ttk.Button(row, text="Run setup", command=self.run_setup).pack(side="right", padx=6)
         ttk.Button(row, text="Update script", command=self.update_script).pack(side="right")

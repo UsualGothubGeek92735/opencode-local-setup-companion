@@ -14,7 +14,8 @@ It gives the setup script a friendly UI with:
 - **Auto-repair** - if the setup script is broken (syntax error, truncated
   download, ...), the companion reinstalls the latest GitHub release
   automatically, keeping the broken copy as a backup.
-- **Target picker** - configure OpenCode, Cursor, or both.
+- **Target picker** - configure OpenCode, Cursor, Windsurf, Zed, Continue,
+  Aider, VS Code/Cline - or all of them - against the same local Ollama model.
 - **Runner** - starts the setup with your chosen modes and streams its output.
 - **Update / Repair / Delete** - update from GitHub, fix a broken script, or
   remove the setup and restore the previous AI configuration.
