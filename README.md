@@ -35,9 +35,11 @@ Every push to `main` publishes a release with standalone executables:
 
 Latest release: **https://github.com/UsualGothubGeek92735/opencode-local-setup-companion/releases/latest**
 
-Each executable has a matching `.sha256` file. macOS builds are unsigned; if
-Gatekeeper blocks one, run `xattr -d com.apple.quarantine FILE` or right-click
-the file and choose **Open**.
+Each executable has a matching `.sha256` file, and every build is also published
+as an archive - `.tar.gz` on Linux/macOS, `.zip` on Windows - so it is easy to
+move to another machine. macOS builds are unsigned; if Gatekeeper blocks one,
+run `xattr -d com.apple.quarantine FILE` or right-click the file and choose
+**Open**.
 
 ## Run it
 
