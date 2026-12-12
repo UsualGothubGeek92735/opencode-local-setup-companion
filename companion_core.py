@@ -24,6 +24,7 @@ DEFAULT_SETTINGS = {
     "slow_mode": False,
     "tiny_mode": False,
     "auto_repair": True,
+    "self_review": True,
     "target": "auto",
 }
 
@@ -59,6 +60,7 @@ def load_settings(path=None):
     # Tiny mode is never enabled by default.
     data["tiny_mode"] = bool(data.get("tiny_mode", False))
     data["auto_repair"] = bool(data.get("auto_repair", True))
+    data["self_review"] = bool(data.get("self_review", True))
     if data["slow_mode"] and data["tiny_mode"]:
         data["tiny_mode"] = False
     return data
@@ -74,6 +76,7 @@ def save_settings(settings, path=None):
     data["slow_mode"] = bool(data["slow_mode"])
     data["tiny_mode"] = bool(data["tiny_mode"])
     data["auto_repair"] = bool(data["auto_repair"])
+    data["self_review"] = bool(data["self_review"])
     if data["slow_mode"] and data["tiny_mode"]:
         data["tiny_mode"] = False
     tmp = target + ".tmp"
@@ -150,6 +153,17 @@ def health_check(path):
     return True, "ok"
 
 
+def script_text(path):
+    """Help output plus embedded source text, so hidden flags still count."""
+    text = script_help(path)
+    try:
+        with open(path, "rb") as fh:
+            text += fh.read(50 * 1024 * 1024).decode("utf-8", "replace")
+    except OSError:
+        pass
+    return text
+
+
 def script_help(path):
     try:
         res = subprocess.run([sys.executable, path, "--help"],
@@ -163,6 +177,7 @@ def build_args(settings, help_text=None):
     args = []
     slow = bool(settings.get("slow_mode"))
     tiny = bool(settings.get("tiny_mode"))
+    review = bool(settings.get("self_review"))
     if help_text is None:
         if slow:
             args.append("--slow-mode")
@@ -176,6 +191,8 @@ def build_args(settings, help_text=None):
         elif tiny:
             # Script version without the mode flags: emulate tiny mode.
             args += ["--context", "4096", "--output", "1024"]
+    if review and (help_text is None or "--self-review" in help_text):
+        args.append("--self-review")
     target = settings.get("target") or "auto"
     if target != "auto":
         args += ["--target", target]

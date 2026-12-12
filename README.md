@@ -20,6 +20,8 @@ It gives the setup script a friendly UI with:
 - **Update / Repair / Delete** - update from GitHub, fix a broken script, or
   remove the setup and restore the previous AI configuration.
 
+> **Heads-up:** running a local AI model can spike CPU/GPU usage, heat up your computer, and make the fans loud. That is normal.
+
 Everything is local: the companion only talks to the same GitHub releases as the
 main script, and the main script only uses local Ollama models.
 

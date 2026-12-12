@@ -24,6 +24,7 @@ class SettingsTests(unittest.TestCase):
         self.assertFalse(settings["tiny_mode"])
         self.assertFalse(settings["slow_mode"])
         self.assertTrue(settings["auto_repair"])
+        self.assertTrue(settings["self_review"])
 
     def test_roundtrip(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -65,6 +66,14 @@ class ScriptTests(unittest.TestCase):
         self.assertEqual(core.build_args(settings, help_text="--slow-mode --target"),
                          ["--slow-mode", "--target", "cursor"])
         self.assertEqual(core.build_args(settings, help_text=""), [])
+
+    def test_self_review_flag(self):
+        settings = {"slow_mode": False, "tiny_mode": False, "target": "auto",
+                    "self_review": True}
+        self.assertEqual(core.build_args(settings), ["--self-review"])
+        self.assertEqual(core.build_args(settings, help_text="--self-review"),
+                         ["--self-review"])
+        self.assertEqual(core.build_args(settings, help_text="--model"), [])
 
     def test_build_args_falls_back_for_old_script(self):
         settings = {"slow_mode": False, "tiny_mode": True, "target": "auto"}

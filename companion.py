@@ -25,6 +25,8 @@ TINY_HELP = ("Tiny mode: only tiny models and a small context, for weak PCs. "
              "Off by default.")
 REPAIR_HELP = ("Auto-repair: if the setup script is broken, reinstall the latest "
                "GitHub release automatically.")
+REVIEW_HELP = ("Self-review: the AI checks its own work - including code - and "
+               "fixes mistakes before answering.")
 
 
 class CompanionApp:
@@ -50,6 +52,7 @@ class CompanionApp:
         self.slow_var = tk.BooleanVar(value=self.settings.get("slow_mode", False))
         self.tiny_var = tk.BooleanVar(value=self.settings.get("tiny_mode", False))
         self.repair_var = tk.BooleanVar(value=self.settings.get("auto_repair", True))
+        self.review_var = tk.BooleanVar(value=self.settings.get("self_review", True))
         self.target_var = tk.StringVar(value=self.settings.get("target", "auto"))
         self.status_var = tk.StringVar(value="Ready.")
 
@@ -84,6 +87,9 @@ class CompanionApp:
                         variable=self.tiny_var, command=self.on_tiny).pack(
             anchor="w", padx=8, pady=(6, 0))
         ttk.Label(modes, text=TINY_HELP, wraplength=740).pack(anchor="w", padx=28)
+        ttk.Checkbutton(modes, text="Self-review before answering",
+                        variable=self.review_var).pack(anchor="w", padx=8, pady=(6, 0))
+        ttk.Label(modes, text=REVIEW_HELP, wraplength=740).pack(anchor="w", padx=28)
         ttk.Checkbutton(modes, text="Auto-repair broken script",
                         variable=self.repair_var).pack(anchor="w", padx=8, pady=(6, 0))
         ttk.Label(modes, text=REPAIR_HELP, wraplength=740).pack(anchor="w", padx=28,
@@ -144,6 +150,7 @@ class CompanionApp:
             "slow_mode": bool(self.slow_var.get()),
             "tiny_mode": bool(self.tiny_var.get()),
             "auto_repair": bool(self.repair_var.get()),
+            "self_review": bool(self.review_var.get()),
             "target": self.target_var.get(),
         }
 
@@ -236,7 +243,7 @@ class CompanionApp:
         if not ok:
             messagebox.showwarning("Run", "Script is broken: %s\nUse Repair now." % reason)
             return
-        help_text = core.script_help(path)
+        help_text = core.script_text(path)
         args = core.build_args(self.current_settings(), help_text)
         argv = ([sys.executable, path] if core.is_python_source(path) else [path]) + args
         self.status_var.set("Running setup ...")
