@@ -150,6 +150,14 @@ def health_check(path):
             return False, "syntax error: %s (line %s)" % (exc.msg, exc.lineno)
         if "opencode-local-setup" not in source and "opencode" not in source:
             return False, "file does not look like opencode-local-setup"
+    # Prove it actually runs: a script that hangs or exits non-zero is broken.
+    argv = ([sys.executable, path] if is_python_source(path) else [path]) + ["--list-backends"]
+    try:
+        res = subprocess.run(argv, capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, "script does not run: %s" % exc
+    if res.returncode != 0:
+        return False, "script exits with code %d" % res.returncode
     return True, "ok"
 
 

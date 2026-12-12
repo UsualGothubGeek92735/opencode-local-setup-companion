@@ -107,6 +107,8 @@ class CompanionApp:
         ttk.Button(row, text="Run setup", command=self.run_setup).pack(side="right", padx=6)
         ttk.Button(row, text="Update script", command=self.update_script).pack(side="right")
         ttk.Button(row, text="Repair now", command=self.repair_now).pack(side="right", padx=6)
+        ttk.Button(row, text="Fix everything", command=self.fix_everything).pack(side="right")
+        ttk.Button(row, text="Stop", command=self.stop_process).pack(side="right", padx=6)
         ttk.Button(row, text="Delete setup", command=self.delete_setup).pack(side="right")
 
         log_frame = ttk.LabelFrame(self.root, text="Output")
@@ -262,6 +264,42 @@ class CompanionApp:
         argv = ([sys.executable, path] if core.is_python_source(path) else [path]) + ["--update"]
         self.status_var.set("Updating ...")
         self._run_command(argv)
+
+    def stop_process(self):
+        if self.proc is not None and self.proc.poll() is None:
+            try:
+                self.proc.terminate()
+            except OSError:
+                pass
+            self.log("Stopped the running process.")
+            self.status_var.set("Stopped.")
+        else:
+            self.log("Nothing is running.")
+
+    def fix_everything(self):
+        path = self.script_path()
+        if not path:
+            messagebox.showinfo("Fix", "Select the setup script first.")
+            return
+
+        def work():
+            repaired, message = core.repair_script(path)
+            self.log(("Repair: " if repaired else "Repair failed: ") + message)
+            if repaired and "--doctor" in core.script_text(path):
+                argv = ([sys.executable, path] if core.is_python_source(path)
+                        else [path]) + ["--doctor", "--yes"]
+                self.log("$ " + " ".join(argv))
+                try:
+                    res = subprocess.run(argv, capture_output=True, text=True,
+                                         timeout=600)
+                    for line in ((res.stdout or "") + (res.stderr or "")).splitlines():
+                        self.log(line)
+                    self.log("Doctor exit code: %d" % res.returncode)
+                except (OSError, subprocess.TimeoutExpired) as exc:
+                    self.log("Doctor failed: %s" % exc)
+            self.root.after(0, self.refresh_health)
+
+        threading.Thread(target=work, daemon=True).start()
 
     def delete_setup(self):
         path = self.script_path()
