@@ -25,6 +25,8 @@ DEFAULT_SETTINGS = {
     "tiny_mode": False,
     "auto_repair": True,
     "self_review": True,
+    "beefy_mode": False,
+    "quiet_mode": False,
     "target": "auto",
 }
 
@@ -61,6 +63,8 @@ def load_settings(path=None):
     data["tiny_mode"] = bool(data.get("tiny_mode", False))
     data["auto_repair"] = bool(data.get("auto_repair", True))
     data["self_review"] = bool(data.get("self_review", True))
+    data["beefy_mode"] = bool(data.get("beefy_mode", False))
+    data["quiet_mode"] = bool(data.get("quiet_mode", False))
     if data["slow_mode"] and data["tiny_mode"]:
         data["tiny_mode"] = False
     return data
@@ -77,6 +81,8 @@ def save_settings(settings, path=None):
     data["tiny_mode"] = bool(data["tiny_mode"])
     data["auto_repair"] = bool(data["auto_repair"])
     data["self_review"] = bool(data["self_review"])
+    data["beefy_mode"] = bool(data["beefy_mode"])
+    data["quiet_mode"] = bool(data["quiet_mode"])
     if data["slow_mode"] and data["tiny_mode"]:
         data["tiny_mode"] = False
     tmp = target + ".tmp"
@@ -186,6 +192,8 @@ def build_args(settings, help_text=None):
     slow = bool(settings.get("slow_mode"))
     tiny = bool(settings.get("tiny_mode"))
     review = bool(settings.get("self_review"))
+    beefy = bool(settings.get("beefy_mode"))
+    quiet = bool(settings.get("quiet_mode"))
     if help_text is None:
         if slow:
             args.append("--slow-mode")
@@ -201,6 +209,10 @@ def build_args(settings, help_text=None):
             args += ["--context", "4096", "--output", "1024"]
     if review and (help_text is None or "--self-review" in help_text):
         args.append("--self-review")
+    if beefy and (help_text is None or "--beefy-mode" in help_text):
+        args.append("--beefy-mode")
+    if quiet and (help_text is None or "--quiet-mode" in help_text):
+        args.append("--quiet-mode")
     target = settings.get("target") or "auto"
     if target != "auto":
         args += ["--target", target]

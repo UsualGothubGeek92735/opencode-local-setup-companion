@@ -27,6 +27,10 @@ REPAIR_HELP = ("Auto-repair: if the setup script is broken, reinstall the latest
                "GitHub release automatically.")
 REVIEW_HELP = ("Self-review: the AI checks its own work - including code - and "
                "fixes mistakes before answering.")
+BEEFY_HELP = ("Beefy mode: for powerful PCs - allows the biggest models and a "
+              "large context. Off by default.")
+QUIET_HELP = ("Quiet mode: limits Ollama to half the CPU threads and low "
+              "priority so the fans stay quiet, even for a running model. Off by default.")
 
 
 class CompanionApp:
@@ -53,6 +57,8 @@ class CompanionApp:
         self.tiny_var = tk.BooleanVar(value=self.settings.get("tiny_mode", False))
         self.repair_var = tk.BooleanVar(value=self.settings.get("auto_repair", True))
         self.review_var = tk.BooleanVar(value=self.settings.get("self_review", True))
+        self.beefy_var = tk.BooleanVar(value=self.settings.get("beefy_mode", False))
+        self.quiet_var = tk.BooleanVar(value=self.settings.get("quiet_mode", False))
         self.target_var = tk.StringVar(value=self.settings.get("target", "auto"))
         self.status_var = tk.StringVar(value="Ready.")
 
@@ -90,6 +96,12 @@ class CompanionApp:
         ttk.Checkbutton(modes, text="Self-review before answering",
                         variable=self.review_var).pack(anchor="w", padx=8, pady=(6, 0))
         ttk.Label(modes, text=REVIEW_HELP, wraplength=740).pack(anchor="w", padx=28)
+        ttk.Checkbutton(modes, text="Beefy mode (powerful PCs)",
+                        variable=self.beefy_var).pack(anchor="w", padx=8, pady=(6, 0))
+        ttk.Label(modes, text=BEEFY_HELP, wraplength=740).pack(anchor="w", padx=28)
+        ttk.Checkbutton(modes, text="Quiet mode (keep the fans down)",
+                        variable=self.quiet_var).pack(anchor="w", padx=8, pady=(6, 0))
+        ttk.Label(modes, text=QUIET_HELP, wraplength=740).pack(anchor="w", padx=28)
         ttk.Checkbutton(modes, text="Auto-repair broken script",
                         variable=self.repair_var).pack(anchor="w", padx=8, pady=(6, 0))
         ttk.Label(modes, text=REPAIR_HELP, wraplength=740).pack(anchor="w", padx=28,
@@ -165,6 +177,8 @@ class CompanionApp:
             "tiny_mode": bool(self.tiny_var.get()),
             "auto_repair": bool(self.repair_var.get()),
             "self_review": bool(self.review_var.get()),
+            "beefy_mode": bool(self.beefy_var.get()),
+            "quiet_mode": bool(self.quiet_var.get()),
             "target": self.target_var.get(),
         }
 
